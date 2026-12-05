@@ -6,6 +6,7 @@
         <form action="/recommendations" method="get" style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
             <label for="rec-list-select" style="margin: 0; min-width: 100px;">Choose a list:</label>
             <select id="rec-list-select" name="list_id" class="form-control" style="max-width: 300px;" onchange="this.form.submit()">
+                <option value="" {% if not selected_list_id %}selected{% endif %}>-- None --</option>
                 {% for list in lists %}
                     <option value="{{ list.list_id }}" {% if list.list_id == selected_list_id %}selected{% endif %}>{{ list.list_name }}</option>
                 {% endfor %}
@@ -13,7 +14,7 @@
             <noscript><button type="submit" class="btn btn-primary">Show</button></noscript>
         </form>
 
-        {% if jellyfin_users %}
+        {% if jellyfin_users and selected_list_id %}
             <form action="/recommendations/link_user" method="post" style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
                 <input type="hidden" name="list_id" value="{{ selected_list_id }}">
                 <label for="rec-user-select" style="margin: 0; min-width: 100px;">Jellyfin user:</label>
