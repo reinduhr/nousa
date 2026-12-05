@@ -40,14 +40,14 @@ async def jellyrec(request: Request):
     with SessionLocal() as session:
         lists = session.scalars(select(Lists).order_by(Lists.list_id)).all()
 
-        # selected list from ?list_id=, defaulting to the first list
+        # selected list from ?list_id=; missing, empty or unknown means no list selected
         selected_list_id = None
         try:
             selected_list_id = int(request.query_params.get("list_id"))
         except (TypeError, ValueError):
             pass
-        if lists and selected_list_id not in {l.list_id for l in lists}:
-            selected_list_id = lists[0].list_id
+        if selected_list_id not in {l.list_id for l in lists}:
+            selected_list_id = None
         selected_list = next((l for l in lists if l.list_id == selected_list_id), None)
 
         list_series = []
