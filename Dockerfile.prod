@@ -1,7 +1,8 @@
 FROM python:3.14-alpine
 WORKDIR /code
 RUN addgroup -g 3333 nousa \
-    && adduser -u 3333 -G nousa -H -D -s /sbin/nologin nousa
+    && adduser -u 3333 -G nousa -H -D -s /sbin/nologin nousa \
+    && apk add --no-cache su-exec
 
 # DEPENDENCIES (installed before copying the program files, so code changes reuse this layer)
 COPY ./requirements.txt .
@@ -18,8 +19,11 @@ EXPOSE 5000
 ENV PYTHONPATH="/code/src"
 
 # USER
+# No USER line: the entrypoint starts as root, gives /code/data to PUID:PGID (default 3333:3333)
+# and then runs the app as that user. Running with --user also works.
 RUN mkdir -m 770 data && chown 3333:3333 data
-#USER nousa
+COPY --chmod=755 ./entrypoint.sh /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]
 
 # LAUNCH!
 CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "5000"]
