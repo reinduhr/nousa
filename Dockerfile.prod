@@ -1,28 +1,29 @@
-FROM python:3.14-slim
+FROM python:3.14-alpine
 WORKDIR /code
-RUN addgroup --gid 3333 nousa
-RUN adduser --uid 3333 --gid 3333 --no-create-home --disabled-password --shell /usr/sbin/nologin nousa
+RUN addgroup -g 3333 nousa \
+    && adduser -u 3333 -G nousa -H -D -s /sbin/nologin nousa \
+    && apk add --no-cache su-exec
 
-# DEPENDENCIES
-RUN apt-get update && apt-get install -y sqlite3
+# DEPENDENCIES (installed before copying the program files, so code changes reuse this layer)
+COPY ./requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 # PROGRAM FILES
 COPY ./src ./src
 COPY ./static ./static
 COPY ./templates ./templates
-COPY ./requirements.txt .
 COPY ./alembic.ini .
-RUN pip install -r requirements.txt --no-cache-dir
-RUN find ./src -type f -name "*.py" -exec chmod +x {} \;
 EXPOSE 5000
 
 # ENVIRONMENT VARIABLES
 ENV PYTHONPATH="/code/src"
 
 # USER
-RUN mkdir -m 770 data
-RUN chown -R nousa /code
-#USER nousa
+# No USER line: the entrypoint starts as root, gives /code/data to PUID:PGID (default 3333:3333)
+# and then runs the app as that user. Running with --user also works.
+RUN mkdir -m 770 data && chown 3333:3333 data
+COPY --chmod=755 ./entrypoint.sh /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]
 
 # LAUNCH!
 CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "5000"]
